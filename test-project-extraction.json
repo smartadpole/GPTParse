@@ -1,0 +1,149 @@
+[
+  {
+    "id": "conv-001",
+    "title": "[海底捞] 点评分析系统架构设计",
+    "create_time": 1701234567,
+    "update_time": 1701234890,
+    "default_model_slug": "gpt-4",
+    "is_archived": false,
+    "mapping": {
+      "msg-1": {
+        "id": "msg-1",
+        "parent": null,
+        "message": {
+          "author": {"role": "user"},
+          "create_time": 1701234567,
+          "content": {
+            "parts": ["需要设计一个海底捞的点评分析系统"]
+          }
+        }
+      },
+      "msg-2": {
+        "id": "msg-2",
+        "parent": "msg-1",
+        "message": {
+          "author": {"role": "assistant"},
+          "create_time": 1701234600,
+          "content": {
+            "parts": ["## 海底捞点评分析系统架构\n\n### 核心模块\n1. 数据采集层\n2. 分析处理层\n3. 展示层"]
+          }
+        }
+      }
+    },
+    "messages": []
+  },
+  {
+    "id": "conv-002",
+    "title": "[海底捞] 数据可视化需求分析",
+    "create_time": 1701240000,
+    "update_time": 1701245000,
+    "default_model_slug": "gpt-4",
+    "is_starred": true,
+    "mapping": {
+      "msg-1": {
+        "id": "msg-1",
+        "parent": null,
+        "message": {
+          "author": {"role": "user"},
+          "create_time": 1701240000,
+          "content": {
+            "parts": ["可视化需要展示哪些数据？"]
+          }
+        }
+      },
+      "msg-2": {
+        "id": "msg-2",
+        "parent": "msg-1",
+        "message": {
+          "author": {"role": "assistant"},
+          "create_time": 1701240100,
+          "content": {
+            "parts": ["## 可视化需求\n\n1. 评分趋势图\n2. 热门菜品排行\n3. 顾客满意度分析"]
+          }
+        }
+      }
+    },
+    "messages": []
+  },
+  {
+    "id": "conv-003",
+    "title": "[海底捞] 报表系统设计方案",
+    "create_time": 1701250000,
+    "update_time": 1701255000,
+    "default_model_slug": "gpt-4-turbo",
+    "mapping": {
+      "msg-1": {
+        "id": "msg-1",
+        "parent": null,
+        "message": {
+          "author": {"role": "user"},
+          "create_time": 1701250000,
+          "content": {
+            "parts": ["报表需要哪些内容？"]
+          }
+        }
+      }
+    },
+    "messages": []
+  },
+  {
+    "id": "conv-004",
+    "title": "点评平台-爬虫调度逻辑设计",
+    "create_time": 1701260000,
+    "update_time": 1701265000,
+    "default_model_slug": "gpt-4",
+    "conversation_id": "conv-id-004",
+    "mapping": {
+      "msg-1": {
+        "id": "msg-1",
+        "parent": null,
+        "message": {
+          "author": {"role": "user"},
+          "create_time": 1701260000,
+          "content": {
+            "parts": ["如何设计爬虫调度系统？"]
+          }
+        }
+      },
+      "msg-2": {
+        "id": "msg-2",
+        "parent": "msg-1",
+        "message": {
+          "author": {"role": "assistant"},
+          "create_time": 1701260100,
+          "content": {
+            "parts": ["## 爬虫调度设计\n\n### 架构\n- 任务队列\n- 调度器\n- 执行器"]
+          }
+        }
+      }
+    },
+    "messages": []
+  },
+  {
+    "id": "conv-005",
+    "title": "点评平台-反爬虫策略研究",
+    "create_time": 1701270000,
+    "update_time": 1701275000,
+    "default_model_slug": "gpt-4",
+    "is_archived": false,
+    "mapping": {},
+    "messages": []
+  },
+  {
+    "id": "conv-006",
+    "title": "个人助手-日程管理功能",
+    "create_time": 1701280000,
+    "update_time": 1701285000,
+    "mapping": {},
+    "messages": []
+  },
+  {
+    "id": "conv-007",
+    "title": "Python学习笔记",
+    "create_time": 1701290000,
+    "update_time": 1701295000,
+    "mapping": {},
+    "messages": []
+  }
+]
+

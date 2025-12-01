@@ -1,0 +1,109 @@
+[
+  {
+    "id": "conv-001",
+    "title": "海底捞-点评分析：报告自动生成的必要性",
+    "project": "海底捞-点评分析",
+    "category": "餐饮行业",
+    "create_time": 1701234567,
+    "update_time": 1701234890,
+    "tags": ["海底捞", "点评分析", "自动化"],
+    "mapping": {
+      "msg-1": {
+        "message": {
+          "author": {"role": "user"},
+          "content": {"parts": ["我们需要为海底捞的点评分析系统做一个自动生成报告的功能"]}
+        }
+      },
+      "msg-2": {
+        "message": {
+          "author": {"role": "assistant"},
+          "content": {"parts": ["自动生成报告功能非常有必要..."]}
+        }
+      }
+    }
+  },
+  {
+    "id": "conv-002",
+    "title": "海底捞-点评分析：BI 建设方案讨论",
+    "project": "海底捞-点评分析",
+    "category": "餐饮行业",
+    "create_time": 1701345678,
+    "update_time": 1701346000,
+    "tags": ["海底捞", "BI", "数据分析"],
+    "mapping": {
+      "msg-1": {
+        "message": {
+          "author": {"role": "user"},
+          "content": {"parts": ["我们需要为海底捞点评分析搭建一个 BI 系统"]}
+        }
+      }
+    }
+  },
+  {
+    "id": "conv-003",
+    "title": "软件开发·前端：React 组件优化方案",
+    "project": "软件开发·前端",
+    "category": "技术开发",
+    "workspace_id": "ws-frontend-001",
+    "folder_name": "软件开发·前端",
+    "create_time": 1701456789,
+    "update_time": 1701457200,
+    "tags": ["React", "前端", "性能优化"],
+    "mapping": {
+      "msg-1": {
+        "message": {
+          "author": {"role": "user"},
+          "content": {"parts": ["如何优化 React 组件的性能？"]}
+        }
+      },
+      "msg-2": {
+        "message": {
+          "author": {"role": "assistant"},
+          "content": {"parts": ["React 组件性能优化可以从以下几个方面入手..."]}
+        }
+      }
+    }
+  },
+  {
+    "id": "conv-004",
+    "title": "软件开发·前端：Vue3 状态管理最佳实践",
+    "project": "软件开发·前端",
+    "category": "技术开发",
+    "workspace_id": "ws-frontend-001",
+    "folder_name": "软件开发·前端",
+    "create_time": 1701567890,
+    "update_time": 1701568200,
+    "tags": ["Vue3", "前端", "状态管理"],
+    "custom_metadata": {
+      "team": "前端团队",
+      "priority": "high",
+      "project_phase": "软件开发·前端架构设计"
+    },
+    "mapping": {
+      "msg-1": {
+        "message": {
+          "author": {"role": "user"},
+          "content": {"parts": ["Vue3 中的状态管理应该如何设计？"]}
+        }
+      }
+    }
+  },
+  {
+    "id": "conv-005",
+    "title": "Python 学习：基础语法入门",
+    "project": "Python 学习",
+    "category": "编程学习",
+    "create_time": 1701678901,
+    "update_time": 1701679200,
+    "tags": ["Python", "基础"],
+    "mapping": {
+      "msg-1": {
+        "message": {
+          "author": {"role": "user"},
+          "content": {"parts": ["Python 的基础语法有哪些？"]}
+        }
+      }
+    }
+  }
+]
+

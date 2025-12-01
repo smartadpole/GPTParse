@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChatGPT 对话分析器</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Markdown 渲染库 -->
+    <script src="https://cdn.jsdelivr.net/npm/marked@11.1.0/marked.min.js"></script>
+    <!-- 代码高亮库 (可选) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/highlight.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📊 ChatGPT 对话分析器</h1>
+            <p class="subtitle">分析和浏览你的 ChatGPT 对话历史</p>
+        </header>
+
+        <div class="upload-section">
+            <label for="fileInput" class="upload-btn">
+                📁 选择对话文件
+                <input type="file" id="fileInput" accept=".json" style="display: none;">
+            </label>
+            <div id="fileInfo" class="file-info"></div>
+        </div>
+
+        <!-- 视图切换 -->
+        <div id="viewToggle" class="view-toggle" style="display: none;">
+            <button class="view-btn active" data-view="projects">📂 项目视图</button>
+            <button class="view-btn" data-view="conversations">💬 对话视图</button>
+        </div>
+
+        <div id="statsSection" class="stats-section" style="display: none;">
+            <h2>📈 统计信息</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-number" id="totalProjects">0</div>
+                    <div class="stat-label">项目数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalConversations">0</div>
+                    <div class="stat-label">总对话数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="totalMessages">0</div>
+                    <div class="stat-label">总消息数</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="dateRange">-</div>
+                    <div class="stat-label">时间范围</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="filterSection" class="filter-section" style="display: none;">
+            <h2>🔍 筛选和搜索</h2>
+            <div class="filter-controls">
+                <input type="text" id="searchInput" placeholder="搜索项目或对话内容..." class="search-input">
+                <select id="sortSelect" class="sort-select">
+                    <option value="date-desc">日期降序</option>
+                    <option value="date-asc">日期升序</option>
+                    <option value="messages-desc">消息数降序</option>
+                    <option value="messages-asc">消息数升序</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 项目视图 -->
+        <div id="projectsSection" class="projects-section" style="display: none;">
+            <div class="section-header">
+                <h2>📂 项目列表</h2>
+                <button id="addProjectBtn" class="add-project-btn">+ 新建项目</button>
+            </div>
+            <div id="projectsList" class="projects-list"></div>
+        </div>
+
+        <!-- 对话视图 -->
+        <div id="conversationsSection" class="conversations-section" style="display: none;">
+            <h2>💬 对话列表</h2>
+            <div id="conversationsList" class="conversations-list"></div>
+        </div>
+
+        <!-- 项目详情弹窗 -->
+        <div id="projectModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <span class="close-btn" id="closeProjectModal">&times;</span>
+                <div id="projectModalBody"></div>
+            </div>
+        </div>
+
+        <!-- 对话详情弹窗 -->
+        <div id="detailModal" class="modal" style="display: none;">
+            <div class="modal-content">
+                <span class="close-btn" id="closeModal">&times;</span>
+                <div id="modalBody"></div>
+            </div>
+        </div>
+
+        <!-- 新建/编辑项目弹窗 -->
+        <div id="editProjectModal" class="modal" style="display: none;">
+            <div class="modal-content modal-small">
+                <span class="close-btn" id="closeEditProjectModal">&times;</span>
+                <h2 class="modal-title">新建项目</h2>
+                <div class="form-group">
+                    <label>项目名称</label>
+                    <input type="text" id="projectNameInput" placeholder="例如：海底捞-点评分析" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>项目描述</label>
+                    <textarea id="projectDescInput" placeholder="简要描述项目内容..." class="form-textarea"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>选择对话</label>
+                    <div id="conversationCheckboxes" class="checkbox-list"></div>
+                </div>
+                <div class="form-actions">
+                    <button id="saveProjectBtn" class="btn-primary">保存项目</button>
+                    <button id="cancelProjectBtn" class="btn-secondary">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="parser.js"></script>
+</body>
+</html>
+

@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据结构检查工具</title>
+    <style>
+        body {
+            font-family: 'Consolas', 'Monaco', monospace;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #667eea;
+        }
+        .upload-area {
+            border: 3px dashed #667eea;
+            padding: 40px;
+            text-align: center;
+            border-radius: 10px;
+            margin: 20px 0;
+            cursor: pointer;
+        }
+        .upload-area:hover {
+            background: #f8f9ff;
+        }
+        #output {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            max-height: 600px;
+            overflow-y: auto;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .key-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-left: 4px solid #2196f3;
+            margin: 15px 0;
+        }
+        .warning {
+            background: #fff3e0;
+            padding: 15px;
+            border-left: 4px solid #ff9800;
+            margin: 15px 0;
+        }
+        .success {
+            background: #e8f5e9;
+            padding: 15px;
+            border-left: 4px solid #4caf50;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📋 ChatGPT 数据结构检查工具</h1>
+        <p>上传你的 conversations.json 文件，查看完整的数据结构</p>
+
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+            <h2>📁 点击选择文件或拖拽到这里</h2>
+            <input type="file" id="fileInput" accept=".json" style="display: none;">
+        </div>
+
+        <div id="analysisOptions" style="display:none; padding: 20px; background: #f8f9fa; border-radius: 10px; margin: 20px 0;">
+            <h3 style="margin-top:0;">分析选项</h3>
+            <div style="display: flex; gap: 20px; flex-wrap: wrap; align-items: center;">
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <span>递归深度：</span>
+                    <input type="number" id="maxDepth" value="3" min="1" max="10" style="width: 60px; padding: 5px; border-radius: 5px; border: 1px solid #ddd;">
+                </label>
+                <label style="display: flex; align-items: center; gap: 8px;">
+                    <span>采样数量：</span>
+                    <input type="number" id="sampleSize" value="3" min="1" max="10" style="width: 60px; padding: 5px; border-radius: 5px; border: 1px solid #ddd;">
+                </label>
+                <button onclick="reanalyze()" style="padding: 8px 20px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">
+                    🔄 重新分析
+                </button>
+                <button onclick="exportAnalysis()" style="padding: 8px 20px; background: #10b981; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">
+                    💾 导出分析结果
+                </button>
+            </div>
+        </div>
+
+        <div id="output"></div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const output = document.getElementById('output');
+        const analysisOptions = document.getElementById('analysisOptions');
+        let currentData = null; // 存储当前数据以便重新分析
+
+        fileInput.addEventListener('change', handleFile);
+
+        function handleFile(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            output.innerHTML = '<div class="key-info">正在分析文件: ' + file.name + '</div>';
+            analysisOptions.style.display = 'none';
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    currentData = JSON.parse(e.target.result);
+                    analysisOptions.style.display = 'block';
+                    analyzeData(currentData);
+                } catch (error) {
+                    output.innerHTML = '<div class="warning">❌ JSON 解析失败: ' + error.message + '</div>';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function reanalyze() {
+            if (currentData) {
+                analyzeData(currentData);
+            }
+        }
+
+        // 导出分析结果为文本文件
+        function exportAnalysis() {
+            if (!currentData) return;
+
+            const maxDepth = parseInt(document.getElementById('maxDepth').value) || 3;
+            const sampleSize = parseInt(document.getElementById('sampleSize').value) || 3;
+
+            // 生成纯文本版本的结构分析
+            let report = '========================================\n';
+            report += 'ChatGPT 数据结构分析报告\n';
+            report += '========================================\n';
+            report += '生成时间: ' + new Date().toLocaleString('zh-CN') + '\n\n';
+
+            // 统计信息
+            const stats = getDataStats(currentData);
+            report += '--- 数据统计 ---\n';
+            report += `总节点数: ${stats.totalNodes.toLocaleString()}\n`;
+            report += `实际最大深度: ${stats.maxDepth}\n`;
+            report += `数组数量: ${stats.arrayCount}\n`;
+            report += `对象数量: ${stats.objectCount}\n`;
+            report += `基础值数量: ${stats.primitiveCount}\n`;
+            report += `Null 数量: ${stats.nullCount}\n\n`;
+
+            // 结构分析
+            report += '--- 递归结构分析 ---\n';
+            report += `显示参数: 递归深度=${maxDepth}, 采样数量=${sampleSize}\n\n`;
+            report += printStructureText(currentData, 0, maxDepth, 0, sampleSize);
+
+            report += '\n========================================\n';
+            report += '分析完成\n';
+            report += '========================================\n';
+
+            // 下载文件
+            const blob = new Blob([report], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'data-structure-analysis-' + new Date().getTime() + '.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // 纯文本版本的结构打印（用于导出）
+        function printStructureText(data, indent = 0, maxDepth = 3, currentDepth = 0, sampleSize = 3) {
+            const prefix = '  '.repeat(indent);
+            let result = '';
+
+            if (currentDepth >= maxDepth) {
+                return prefix + '... (达到最大显示深度)\n';
+            }
+
+            if (Array.isArray(data)) {
+                result += prefix + `【列表 List】长度: ${data.length} 条数据\n`;
+                if (data.length > 0) {
+                    result += prefix + '  → [采样第 1 条数据结构]:\n';
+                    result += printStructureText(data[0], indent + 1, maxDepth, currentDepth + 1, sampleSize);
+                } else {
+                    result += prefix + '  (空列表)\n';
+                }
+            } else if (typeof data === 'object' && data !== null) {
+                const keys = Object.keys(data);
+                result += prefix + `【字典 Dict】包含 Key: [${keys.join(', ')}]\n`;
+
+                keys.slice(0, sampleSize).forEach((key) => {
+                    result += prefix + `- Key: '${key}'\n`;
+                    result += printStructureText(data[key], indent + 1, maxDepth, currentDepth + 1, sampleSize);
+                });
+
+                if (keys.length > sampleSize) {
+                    result += prefix + `  ... (还有 ${keys.length - sampleSize} 个 Key 未显示)\n`;
+                }
+            } else {
+                let valPreview = String(data);
+                if (valPreview.length > 50) {
+                    valPreview = valPreview.substring(0, 50) + '...';
+                }
+                result += prefix + `→ 值类型: ${typeof data} | 示例: ${valPreview}\n`;
+            }
+
+            return result;
+        }
+
+        // 递归打印数据结构（类似 Python 版本）
+        function printStructure(data, indent = 0, maxDepth = 3, currentDepth = 0, sampleSize = 3) {
+            const prefix = '  '.repeat(indent);
+            let result = '';
+
+            // 限制递归深度
+            if (currentDepth >= maxDepth) {
+                return prefix + '<span style="color:#999;">... (达到最大显示深度)</span>\n';
+            }
+
+            if (Array.isArray(data)) {
+                result += prefix + `<strong style="color:#2196f3;">【列表 List】长度: ${data.length} 条数据</strong>\n`;
+                if (data.length > 0) {
+                    result += prefix + '  <span style="color:#666;">→ [采样第 1 条数据结构]:</span>\n';
+                    result += printStructure(data[0], indent + 1, maxDepth, currentDepth + 1, sampleSize);
+                } else {
+                    result += prefix + '  <span style="color:#999;">(空列表)</span>\n';
+                }
+            } else if (typeof data === 'object' && data !== null) {
+                const keys = Object.keys(data);
+                result += prefix + `<strong style="color:#4caf50;">【字典 Dict】包含 Key: [${keys.join(', ')}]</strong>\n`;
+
+                // 使用动态采样大小
+                keys.slice(0, sampleSize).forEach((key, i) => {
+                    result += prefix + `<span style="color:#e91e63;">- Key: '${key}'</span>\n`;
+                    result += printStructure(data[key], indent + 1, maxDepth, currentDepth + 1, sampleSize);
+                });
+
+                if (keys.length > sampleSize) {
+                    result += prefix + `  <span style="color:#999;">... (还有 ${keys.length - sampleSize} 个 Key 未显示)</span>\n`;
+                }
+            } else {
+                // 基础数据类型
+                let valPreview = String(data);
+                if (valPreview.length > 50) {
+                    valPreview = valPreview.substring(0, 50) + '...';
+                }
+                const typeName = typeof data;
+                result += prefix + `<span style="color:#ff9800;">→ 值类型: ${typeName} | 示例: ${escapeHtml(valPreview)}</span>\n`;
+            }
+
+            return result;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 统计数据信息
+        function getDataStats(data, depth = 0) {
+            let stats = {
+                totalNodes: 0,
+                maxDepth: depth,
+                arrayCount: 0,
+                objectCount: 0,
+                primitiveCount: 0,
+                nullCount: 0
+            };
+
+            if (data === null) {
+                stats.totalNodes = 1;
+                stats.nullCount = 1;
+                return stats;
+            }
+
+            if (Array.isArray(data)) {
+                stats.totalNodes = 1;
+                stats.arrayCount = 1;
+                data.forEach(item => {
+                    const childStats = getDataStats(item, depth + 1);
+                    stats.totalNodes += childStats.totalNodes;
+                    stats.maxDepth = Math.max(stats.maxDepth, childStats.maxDepth);
+                    stats.arrayCount += childStats.arrayCount;
+                    stats.objectCount += childStats.objectCount;
+                    stats.primitiveCount += childStats.primitiveCount;
+                    stats.nullCount += childStats.nullCount;
+                });
+            } else if (typeof data === 'object') {
+                stats.totalNodes = 1;
+                stats.objectCount = 1;
+                Object.values(data).forEach(value => {
+                    const childStats = getDataStats(value, depth + 1);
+                    stats.totalNodes += childStats.totalNodes;
+                    stats.maxDepth = Math.max(stats.maxDepth, childStats.maxDepth);
+                    stats.arrayCount += childStats.arrayCount;
+                    stats.objectCount += childStats.objectCount;
+                    stats.primitiveCount += childStats.primitiveCount;
+                    stats.nullCount += childStats.nullCount;
+                });
+            } else {
+                stats.totalNodes = 1;
+                stats.primitiveCount = 1;
+            }
+
+            return stats;
+        }
+
+        function analyzeData(data) {
+            // 获取用户设置
+            const maxDepth = parseInt(document.getElementById('maxDepth').value) || 3;
+            const sampleSize = parseInt(document.getElementById('sampleSize').value) || 3;
+
+            let html = '<div class="success">✅ JSON 解析成功</div>';
+
+            // 0. 数据统计信息
+            html += '<h2>📊 数据统计</h2>';
+            const stats = getDataStats(data);
+            html += '<div class="key-info">';
+            html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:15px;">';
+            html += `<div><strong>总节点数:</strong> ${stats.totalNodes.toLocaleString()}</div>`;
+            html += `<div><strong>实际最大深度:</strong> ${stats.maxDepth}</div>`;
+            html += `<div><strong>数组数量:</strong> ${stats.arrayCount}</div>`;
+            html += `<div><strong>对象数量:</strong> ${stats.objectCount}</div>`;
+            html += `<div><strong>基础值数量:</strong> ${stats.primitiveCount}</div>`;
+            html += `<div><strong>Null 数量:</strong> ${stats.nullCount}</div>`;
+            html += '</div></div>';
+
+            // 1. 递归结构分析（新增）
+            html += '<h2>🔍 递归结构分析</h2>';
+            html += `<div class="key-info"><strong>显示参数：</strong>递归深度=${maxDepth}, 采样数量=${sampleSize}</div>`;
+            html += '<div class="key-info" style="font-family:monospace;white-space:pre-wrap;line-height:1.8;">';
+            html += printStructure(data, 0, maxDepth, 0, sampleSize);
+            html += '</div>';
+
+            // 2. 检查顶层结构
+            html += '<h2>📦 顶层数据结构</h2>';
+            html += '<div class="key-info">';
+            html += '<strong>数据类型:</strong> ' + (Array.isArray(data) ? 'Array (数组)' : 'Object (对象)') + '<br>';
+
+            if (Array.isArray(data)) {
+                html += '<strong>数组长度:</strong> ' + data.length + '<br>';
+                html += '<strong>第一个元素的键:</strong> ' + (data[0] ? Object.keys(data[0]).join(', ') : '无') + '<br>';
+            } else {
+                html += '<strong>对象的键:</strong> ' + Object.keys(data).join(', ') + '<br>';
+            }
+            html += '</div>';
+
+            // 2. 检查是否有项目信息
+            html += '<h2>🔍 项目信息检测</h2>';
+            const projectKeys = ['projects', 'project', 'workspace', 'folders', 'categories', 'tags', 'groups'];
+            const foundProjectKeys = [];
+
+            function searchForKeys(obj, path = '') {
+                if (typeof obj !== 'object' || obj === null) return;
+
+                for (let key in obj) {
+                    if (projectKeys.some(pk => key.toLowerCase().includes(pk))) {
+                        foundProjectKeys.push({
+                            key: key,
+                            path: path + '.' + key,
+                            sample: JSON.stringify(obj[key]).substring(0, 200)
+                        });
+                    }
+
+                    // 只搜索前3层
+                    if (path.split('.').length < 3) {
+                        if (typeof obj[key] === 'object') {
+                            searchForKeys(obj[key], path + '.' + key);
+                        }
+                    }
+                }
+            }
+
+            searchForKeys(data, 'root');
+
+            if (foundProjectKeys.length > 0) {
+                html += '<div class="success">🎯 发现可能的项目相关字段:</div>';
+                foundProjectKeys.forEach(item => {
+                    html += '<div class="key-info">';
+                    html += '<strong>键名:</strong> ' + item.key + '<br>';
+                    html += '<strong>路径:</strong> ' + item.path + '<br>';
+                    html += '<strong>样本数据:</strong><br>';
+                    html += '<code>' + item.sample + '...</code>';
+                    html += '</div>';
+                });
+            } else {
+                html += '<div class="warning">⚠️ 未找到明显的项目相关字段<br>';
+                html += 'ChatGPT 可能没有原生的项目分组功能，或使用了不同的字段名</div>';
+            }
+
+            // 3. 分析对话结构
+            html += '<h2>💬 对话结构分析</h2>';
+            let conversations = [];
+
+            if (Array.isArray(data)) {
+                conversations = data;
+            } else if (data.conversations) {
+                conversations = data.conversations;
+            } else {
+                // 尝试找到数组
+                for (let key in data) {
+                    if (Array.isArray(data[key])) {
+                        conversations = data[key];
+                        html += '<div class="key-info">对话数据位于: data.' + key + '</div>';
+                        break;
+                    }
+                }
+            }
+
+            if (conversations.length > 0) {
+                const firstConv = conversations[0];
+                html += '<div class="key-info">';
+                html += '<strong>对话总数:</strong> ' + conversations.length + '<br>';
+                html += '<strong>第一个对话的所有字段:</strong><br>';
+                html += Object.keys(firstConv).join(', ') + '<br><br>';
+                html += '<strong>第一个对话的完整结构:</strong><br>';
+                html += '<textarea readonly style="width:100%;height:300px;font-family:monospace;font-size:11px;">';
+                html += JSON.stringify(firstConv, null, 2);
+                html += '</textarea>';
+                html += '</div>';
+
+                // 检查是否有自定义标签或分类
+                const customFields = ['custom_tags', 'labels', 'category', 'folder', 'workspace_id', 'project_id', 'group'];
+                const foundCustom = [];
+
+                conversations.forEach((conv, idx) => {
+                    customFields.forEach(field => {
+                        if (conv[field] !== undefined && !foundCustom.includes(field)) {
+                            foundCustom.push(field);
+                        }
+                    });
+                });
+
+                if (foundCustom.length > 0) {
+                    html += '<div class="success">🏷️ 发现自定义分类字段: ' + foundCustom.join(', ') + '</div>';
+                } else {
+                    html += '<div class="warning">⚠️ 未发现自定义分类字段</div>';
+                }
+            } else {
+                html += '<div class="warning">❌ 未找到对话数据</div>';
+            }
+
+            // 4. 字段结构表格
+            html += '<h2>📋 字段结构表格</h2>';
+            html += '<div class="key-info">';
+            html += '<p><strong>搜索特定字段值：</strong></p>';
+            html += '<input type="text" id="fieldSearch" placeholder="例如：海底捞-点评分析 或 软件开发·前端" style="padding:8px;width:350px;border:1px solid #ddd;border-radius:5px;">';
+            html += '<button onclick="searchFields()" style="padding:8px 20px;background:#667eea;color:white;border:none;border-radius:5px;cursor:pointer;margin-left:10px;">🔍 搜索</button>';
+            html += '<button onclick="showAllFields()" style="padding:8px 20px;background:#10b981;color:white;border:none;border-radius:5px;cursor:pointer;margin-left:10px;">📊 显示所有字段</button>';
+            html += '</div>';
+            html += '<div id="fieldTableContainer"></div>';
+
+            // 5. 完整 JSON 预览
+            html += '<h2>📄 完整 JSON 预览（前 5000 字符）</h2>';
+            html += '<div class="key-info">';
+            html += '<textarea readonly style="width:100%;height:400px;font-family:monospace;font-size:11px;">';
+            html += JSON.stringify(data, null, 2).substring(0, 5000);
+            html += '\n\n... (剩余内容省略)';
+            html += '</textarea>';
+            html += '</div>';
+
+            output.innerHTML = html;
+
+            // 默认显示所有字段表格
+            setTimeout(() => showAllFields(), 100);
+        }
+
+        // 拖拽支持
+        const uploadArea = document.querySelector('.upload-area');
+
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.background = '#f0f4ff';
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.background = '';
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.background = '';
+
+            const file = e.dataTransfer.files[0];
+            if (file && file.name.endsWith('.json')) {
+                fileInput.files = e.dataTransfer.files;
+                handleFile({target: {files: [file]}});
+            }
+        });
+
+        // ========== 字段表格功能 ==========
+
+        // 提取所有字段到表格
+        function extractAllFields(data, path = 'root', depth = 0, maxDepth = 10) {
+            let fields = [];
+
+            if (depth >= maxDepth) return fields;
+
+            if (Array.isArray(data)) {
+                fields.push({
+                    path: path,
+                    type: 'Array',
+                    length: data.length,
+                    depth: depth,
+                    value: `[${data.length} items]`,
+                    sample: data.length > 0 ? JSON.stringify(data[0]).substring(0, 50) + '...' : 'empty'
+                });
+
+                // 采样第一个元素
+                if (data.length > 0) {
+                    const childFields = extractAllFields(data[0], path + '[0]', depth + 1, maxDepth);
+                    fields = fields.concat(childFields);
+                }
+            } else if (typeof data === 'object' && data !== null) {
+                fields.push({
+                    path: path,
+                    type: 'Object',
+                    keys: Object.keys(data).length,
+                    depth: depth,
+                    value: `{${Object.keys(data).length} keys}`,
+                    sample: Object.keys(data).slice(0, 3).join(', ')
+                });
+
+                // 遍历所有键
+                for (let key in data) {
+                    const childPath = path + '.' + key;
+                    const childFields = extractAllFields(data[key], childPath, depth + 1, maxDepth);
+                    fields = fields.concat(childFields);
+                }
+            } else {
+                let valueStr = String(data);
+                if (valueStr.length > 50) {
+                    valueStr = valueStr.substring(0, 50) + '...';
+                }
+                fields.push({
+                    path: path,
+                    type: typeof data,
+                    depth: depth,
+                    value: valueStr,
+                    sample: valueStr
+                });
+            }
+
+            return fields;
+        }
+
+        // 显示所有字段表格
+        function showAllFields() {
+            if (!currentData) return;
+
+            const fields = extractAllFields(currentData);
+            displayFieldsTable(fields, '所有字段结构');
+        }
+
+        // 搜索字段
+        function searchFields() {
+            if (!currentData) return;
+
+            const searchTerm = document.getElementById('fieldSearch').value.trim();
+            if (!searchTerm) {
+                alert('请输入搜索关键词');
+                return;
+            }
+
+            const allFields = extractAllFields(currentData);
+            const matchedFields = allFields.filter(field => {
+                return field.value && field.value.toLowerCase().includes(searchTerm.toLowerCase());
+            });
+
+            if (matchedFields.length === 0) {
+                document.getElementById('fieldTableContainer').innerHTML =
+                    '<div class="warning" style="margin-top:20px;">❌ 未找到包含 "' + escapeHtml(searchTerm) + '" 的字段</div>';
+                return;
+            }
+
+            displayFieldsTable(matchedFields, '搜索结果: "' + escapeHtml(searchTerm) + '"', searchTerm);
+        }
+
+        // 显示字段表格
+        function displayFieldsTable(fields, title, highlightTerm = '') {
+            const container = document.getElementById('fieldTableContainer');
+
+            let html = '<div class="key-info" style="margin-top:20px;">';
+            html += '<h3 style="color:#667eea;">' + title + ' (共 ' + fields.length + ' 条)</h3>';
+            html += '<div style="overflow-x:auto;">';
+            html += '<table style="width:100%;border-collapse:collapse;margin-top:10px;">';
+            html += '<thead>';
+            html += '<tr style="background:#667eea;color:white;">';
+            html += '<th style="padding:12px;text-align:center;border:1px solid #ddd;width:60px;">层级</th>';
+            html += '<th style="padding:12px;text-align:left;border:1px solid #ddd;min-width:250px;">路径</th>';
+            html += '<th style="padding:12px;text-align:center;border:1px solid #ddd;width:100px;">类型</th>';
+            html += '<th style="padding:12px;text-align:left;border:1px solid #ddd;min-width:200px;">值/信息</th>';
+            html += '<th style="padding:12px;text-align:left;border:1px solid #ddd;min-width:200px;">样本</th>';
+            html += '</tr>';
+            html += '</thead>';
+            html += '<tbody>';
+
+            fields.forEach((field, index) => {
+                const bgColor = index % 2 === 0 ? '#f8f9fa' : 'white';
+                const depthIndent = '│  '.repeat(Math.max(0, field.depth - 1)) + (field.depth > 0 ? '└─ ' : '');
+
+                let valueDisplay = escapeHtml(field.value);
+                let sampleDisplay = escapeHtml(field.sample);
+
+                // 高亮搜索词
+                if (highlightTerm) {
+                    const escapedTerm = highlightTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                    const regex = new RegExp('(' + escapedTerm + ')', 'gi');
+                    valueDisplay = valueDisplay.replace(regex, '<mark style="background:#ffeb3b;padding:2px 4px;border-radius:3px;font-weight:bold;">$1</mark>');
+                    sampleDisplay = sampleDisplay.replace(regex, '<mark style="background:#ffeb3b;padding:2px 4px;border-radius:3px;font-weight:bold;">$1</mark>');
+                }
+
+                html += '<tr style="background:' + bgColor + ';">';
+                html += '<td style="padding:10px;border:1px solid #ddd;text-align:center;"><strong style="color:#667eea;font-size:1.1em;">' + field.depth + '</strong></td>';
+                html += '<td style="padding:10px;border:1px solid #ddd;font-family:monospace;font-size:0.9em;">';
+                html += '<div style="color:#999;">' + depthIndent + '</div>';
+                html += '<div style="color:#e91e63;font-weight:600;margin:5px 0;">' + escapeHtml(field.path.split('.').pop().replace('[0]', '')) + '</div>';
+                html += '<div style="color:#999;font-size:0.85em;word-break:break-all;">' + escapeHtml(field.path) + '</div>';
+                html += '</td>';
+
+                let typeColor = '#666';
+                let typeIcon = '📄';
+                if (field.type === 'Array') {
+                    typeColor = '#2196f3';
+                    typeIcon = '📦';
+                } else if (field.type === 'Object') {
+                    typeColor = '#4caf50';
+                    typeIcon = '📘';
+                } else if (field.type === 'string') {
+                    typeColor = '#ff9800';
+                    typeIcon = '📝';
+                } else if (field.type === 'number') {
+                    typeColor = '#9c27b0';
+                    typeIcon = '🔢';
+                }
+
+                html += '<td style="padding:10px;border:1px solid #ddd;text-align:center;">';
+                html += '<div>' + typeIcon + '</div>';
+                html += '<div style="color:' + typeColor + ';font-weight:600;">' + field.type + '</div>';
+                if (field.length !== undefined) html += '<div style="font-size:0.85em;color:#999;">长度: ' + field.length + '</div>';
+                if (field.keys !== undefined) html += '<div style="font-size:0.85em;color:#999;">键数: ' + field.keys + '</div>';
+                html += '</td>';
+
+                html += '<td style="padding:10px;border:1px solid #ddd;max-width:300px;word-wrap:break-word;">' + valueDisplay + '</td>';
+                html += '<td style="padding:10px;border:1px solid #ddd;max-width:250px;word-wrap:break-word;font-size:0.85em;color:#666;">' + sampleDisplay + '</td>';
+                html += '</tr>';
+            });
+
+            html += '</tbody>';
+            html += '</table>';
+            html += '</div>';
+
+            // 添加统计信息
+            const depthCount = {};
+            fields.forEach(f => {
+                depthCount[f.depth] = (depthCount[f.depth] || 0) + 1;
+            });
+
+            html += '<div style="margin-top:15px;padding:15px;background:#e3f2fd;border-radius:8px;">';
+            html += '<strong>📊 层级统计：</strong> ';
+            Object.keys(depthCount).sort((a, b) => a - b).forEach(depth => {
+                html += `第${depth}层: ${depthCount[depth]}个字段 | `;
+            });
+            html = html.slice(0, -3); // 移除最后的 " | "
+            html += '</div>';
+
+            html += '</div>';
+
+            container.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
+
